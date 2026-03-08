@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AeroLog P28R Arrow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        input:focus { outline: 2px solid #eab308; }
+        .checkbox-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #1e293b; }
+    </style>
+</head>
+<body class="bg-black text-white font-sans p-4 pb-10">
+
+    <header class="text-center mb-6">
+        <h1 class="text-3xl font-black text-yellow-400 tracking-tighter">P28R OPERATIONAL</h1>
+        <p class="text-slate-400 text-xs">PIPER ARROW - LOG & CHECKLIST</p>
+    </header>
+
+    <section class="bg-slate-900 p-5 rounded-2xl shadow-2xl mb-6 border border-slate-700">
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-yellow-500 mb-1">DATA</label>
+                <input type="date" id="data" class="bg-slate-800 w-full p-3 rounded-lg text-white font-bold border border-slate-600">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-yellow-500 mb-1">HORA ZULU</label>
+                <input type="time" id="zulu" class="bg-slate-800 w-full p-3 rounded-lg text-white font-bold border border-slate-600">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-yellow-500 mb-1">ORIGEM (DEP)</label>
+                <input type="text" id="dep" placeholder="SBMT" class="bg-slate-800 w-full p-3 rounded-lg text-white font-bold uppercase border border-slate-600">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-yellow-500 mb-1">DESTINO (ARR)</label>
+                <input type="text" id="dest" placeholder="SBJD" class="bg-slate-800 w-full p-3 rounded-lg text-white font-bold uppercase border border-slate-600">
+            </div>
+        </div>
+        <button onclick="salvarVoo()" class="w-full mt-5 bg-yellow-500 text-black py-4 rounded-xl font-black text-lg active:scale-95 transition-transform">
+            REGISTRAR DECOLAGEM
+        </button>
+    </section>
+
+    <section class="bg-slate-900 p-5 rounded-2xl border-2 border-yellow-600 mb-6">
+        <h2 class="text-xl font-black text-center mb-4 text-yellow-500">POH CHECKLIST</h2>
+        
+        <div class="space-y-6">
+            <div>
+                <h3 class="text-blue-400 font-bold text-sm mb-2 border-b border-blue-900">1. ENGINE START (ACIONAMENTO)</h3>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Mistura RICA / Hélice FRENTE</span></div>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Master Switch ON</span></div>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Fuel Pump ON (Check Press)</span></div>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Área da Hélice LIVRE</span></div>
+            </div>
+
+            <div>
+                <h3 class="text-blue-400 font-bold text-sm mb-2 border-b border-blue-900">2. PRE-TAKEOFF (RUN-UP)</h3>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Magnetos (Check 2000 RPM)</span></div>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Hélice (Ciclar Passo)</span></div>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Flaps SET / Trim SET</span></div>
+            </div>
+
+            <div>
+                <h3 class="text-blue-400 font-bold text-sm mb-2 border-b border-blue-900">3. LANDING (POUSO)</h3>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6 text-red-500"> <span class="text-red-400 font-black italic underline">TREM EMBAIXO (3 VERDES)</span></div>
+                <div class="checkbox-item"><input type="checkbox" class="w-6 h-6"> <span>Hélice TOTAL À FRENTE</span></div>
+            </div>
+        </div>
+    </section>
+
+    <div id="listaVoos" class="space-y-3"></div>
+    <button onclick="limpar()" class="w-full text-slate-600 text-xs mt-8 underline">Limpar Banco de Dados</button>
+
+    <script>
+        const setup = () => {
+            const agora = new Date();
+            document.getElementById('data').value = agora.toISOString().split('T')[0];
+            document.getElementById('zulu').value = agora.getUTCHours().toString().padStart(2, '0') + ":" + agora.getUTCMinutes().toString().padStart(2, '0');
+            render();
+        }
+
+        function salvarVoo() {
+            const v = {
+                data: document.getElementById('data').value,
+                zulu: document.getElementById('zulu').value,
+                dep: document.getElementById('dep').value.toUpperCase(),
+                dest: document.getElementById('dest').value.toUpperCase()
+            };
+            if(!v.dep || !v.dest) return alert("Preencha os aeródromos!");
+            let h = JSON.parse(localStorage.getItem('p28r_logs') || '[]');
+            h.unshift(v);
+            localStorage.setItem('p28r_logs', JSON.stringify(h));
+            render();
+            alert("Log Gravado!");
+        }
+
+        function render() {
+            const l = document.getElementById('listaVoos');
+            const h = JSON.parse(localStorage.getItem('p28r_logs') || '[]');
+            l.innerHTML = h.map(v => `
+                <div class="bg-slate-800 p-4 rounded-xl border-l-4 border-yellow-500 flex justify-between items-center shadow-lg">
+                    <div>
+                        <div class="text-lg font-black">${v.dep} ➔ ${v.dest}</div>
+                        <div class="text-[10px] text-slate-400 font-mono italic">${v.data}</div>
+                    </div>
+                    <div class="text-2xl font-black text-yellow-400">${v.zulu}Z</div>
+                </div>
+            `).join('');
+        }
+
+        function limpar() { if(confirm("Apagar todos os logs?")) { localStorage.clear(); render(); } }
+        setup();
+    </script>
+</body>
+</html>
